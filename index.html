@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Mini Music — Your Personal Player</title>
+  <style>
+    :root{
+      --bg:#0f1724; --card:#0b1220; --accent:#7c5cff; --muted:#9aa4c0; --glass: rgba(255,255,255,0.04);
+      --radius:14px; --maxw:1100px;
+    }
+    *{box-sizing:border-box;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,"Helvetica Neue",Arial}
+    body{min-height:100vh;margin:0;display:flex;justify-content:center;background:linear-gradient(180deg,#071025 0%, #071528 60%);color:#e6eef8;padding:40px}
+    .wrap{width:100%;max-width:var(--maxw);}
+
+    header{display:flex;align-items:center;justify-content:space-between;margin-bottom:22px}
+    .brand{display:flex;gap:14px;align-items:center}
+    .logo{width:54px;height:54px;border-radius:12px;background:linear-gradient(135deg,var(--accent),#3dd6c9);display:flex;align-items:center;justify-content:center;font-weight:700;color:#041226}
+    h1{font-size:20px;margin:0}
+    p.sub{margin:0;color:var(--muted);font-size:13px}
+
+    .search{display:flex;gap:12px;align-items:center}
+    .search input{background:var(--glass);border:1px solid rgba(255,255,255,0.03);padding:10px 12px;border-radius:10px;color:inherit;outline:none;width:260px}
+
+    .main{display:grid;grid-template-columns:360px 1fr;gap:20px}
+
+    /* Left column (playlist) */
+    .sidebar{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:18px;border-radius:var(--radius);backdrop-filter: blur(6px);}
+    .sidebar h3{margin:0 0 12px 0}
+    .playlist{display:flex;flex-direction:column;gap:8px;max-height:56vh;overflow:auto;padding-right:6px}
+    .track{display:flex;gap:12px;align-items:center;padding:8px;border-radius:10px;cursor:pointer}
+    .track:hover{background:rgba(255,255,255,0.02)}
+    .track.active{background:linear-gradient(90deg, rgba(124,92,255,0.12), rgba(61,214,201,0.04));border:1px solid rgba(124,92,255,0.12)}
+    .art{width:52px;height:52px;border-radius:8px;background:#122231;display:flex;align-items:center;justify-content:center;font-weight:600}
+    .meta{flex:1}
+    .meta .title{font-size:14px;font-weight:600}
+    .meta .artist{font-size:12px;color:var(--muted)}
+
+    /* Right column (player & library) */
+    .player-card{background:linear-gradient(180deg, rgba(255,255,255,0.02), transparent);padding:22px;border-radius:var(--radius);backdrop-filter: blur(6px);}
+    .player-top{display:flex;gap:18px;align-items:center}
+    .player-art{width:120px;height:120px;border-radius:12px;background:#122231;display:flex;align-items:center;justify-content:center;font-size:28px}
+    .player-info{flex:1}
+    .player-info h2{margin:0 0 6px 0}
+    .player-info p{margin:0;color:var(--muted)}
+
+    .controls{display:flex;align-items:center;justify-content:center;gap:18px;padding:18px 6px}
+    .btn{background:transparent;border:none;color:inherit;padding:10px;border-radius:10px;cursor:pointer;font-size:18px}
+    .btn.big{font-size:22px;padding:14px;border-radius:12px;background:linear-gradient(90deg,var(--accent),#3dd6c9);color:#041226}
+
+    .progress{display:flex;align-items:center;gap:12px;margin-top:10px}
+    .time{font-size:12px;color:var(--muted);width:46px;text-align:center}
+    .slider{flex:1;height:6px;background:rgba(255,255,255,0.06);border-radius:6px;position:relative;overflow:hidden}
+    .slider .bar{position:absolute;height:100%;left:0;top:0;width:0%;background:linear-gradient(90deg,var(--accent),#3dd6c9)}
+
+    .library{margin-top:16px;display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:12px}
+    .card{background:rgba(255,255,255,0.02);padding:12px;border-radius:12px}
+    .card .small-art{height:90px;border-radius:10px;background:#13232b;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .card p{margin:8px 0 0 0;font-size:13px}
+
+    footer{margin-top:18px;color:var(--muted);font-size:13px;text-align:center}
+
+    @media (max-width:900px){.main{grid-template-columns:1fr}.search input{width:160px}.player-art{width:96px;height:96px}.player-top{gap:10px}}
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand">
+        <div class="logo">M</div>
+        <div>
+          <h1>Mini Music</h1>
+          <p class="sub">Simple, fast, offline-ready</p>
+        </div>
+      </div>
+
+      <div class="search">
+        <input id="search" placeholder="Search tracks or artists..." />
+        <button class="btn" id="shuffle">🔀</button>
+      </div>
+    </header>
+
+    <div class="main">
+      <aside class="sidebar">
+        <h3>Playlist</h3>
+        <div id="playlist" class="playlist">
+          <!-- Track items injected by JS -->
+        </div>
+      </aside>
+
+      <section>
+        <div class="player-card">
+          <div class="player-top">
+            <div class="player-art" id="playerArt">♪</div>
+            <div class="player-info">
+              <h2 id="nowTitle">Select a song</h2>
+              <p id="nowArtist">Artist • Album</p>
+
+              <div class="progress">
+                <div class="time" id="curTime">0:00</div>
+                <div class="slider" id="progress">
+                  <div class="bar" id="progressBar"></div>
+                </div>
+                <div class="time" id="durTime">0:00</div>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="controls">
+            <button class="btn" id="prev">⏮</button>
+            <button class="btn" id="play">▶️</button>
+            <button class="btn" id="next">⏭</button>
+
+            <div style="flex:1"></div>
+            <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" style="width:140px" />
+          </div>
+
+          <div class="library" id="library">
+            <!-- small album cards injected -->
+          </div>
+        </div>
+
+        <footer>Tip: place your audio files in an "audio/" folder and update the track list in the code.</footer>
+      </section>
+    </div>
+  </div>
+
+  <audio id="audio" preload="metadata"></audio>
+
+  <script>
+    // Simple track database (edit paths to your audio files)
+    const tracks = [
+      {id:1,title:'Easy Breeze',artist:'S. Kumar',file:'audio/track1.mp3',art:'EB'},
+      {id:2,title:'Night Drive',artist:'R. Joshi',file:'audio/track2.mp3',art:'ND'},
+      {id:3,title:'Dreamscape',artist:'A. Mehra',file:'audio/track3.mp3',art:'DS'},
+      {id:4,title:'Sunrise',artist:'L. Verma',file:'audio/track4.mp3',art:'SR'}
+    ];
+
+    // DOM refs
+    const playlistEl = document.getElementById('playlist');
+    const libraryEl = document.getElementById('library');
+    const audio = document.getElementById('audio');
+    const playBtn = document.getElementById('play');
+    const prevBtn = document.getElementById('prev');
+    const nextBtn = document.getElementById('next');
+    const curTimeEl = document.getElementById('curTime');
+    const durTimeEl = document.getElementById('durTime');
+    const progressBar = document.getElementById('progressBar');
+    const progressEl = document.getElementById('progress');
+    const nowTitle = document.getElementById('nowTitle');
+    const nowArtist = document.getElementById('nowArtist');
+    const playerArt = document.getElementById('playerArt');
+    const volume = document.getElementById('volume');
+    const search = document.getElementById('search');
+    const shuffleBtn = document.getElementById('shuffle');
+
+    let current = 0;
+    let isPlaying = false;
+
+    // render playlist
+    function renderPlaylist(list){
+      playlistEl.innerHTML = '';
+      list.forEach((t, i) => {
+        const div = document.createElement('div');
+        div.className = 'track' + (i===current? ' active':'');
+        div.dataset.index = i;
+        div.innerHTML = `
+          <div class="art">${t.art}</div>
+          <div class="meta"><div class="title">${t.title}</div><div class="artist">${t.artist}</div></div>
+          <div style="margin-left:auto;color:var(--muted);font-size:12px">${formatFileName(t.file)}</div>
+        `;
+        div.addEventListener('click', ()=>{loadTrack(i);playAudio();renderPlaylist(filteredTracks());});
+        playlistEl.appendChild(div);
+      });
+    }
+
+    // render library cards
+    function renderLibrary(){
+      libraryEl.innerHTML = '';
+      tracks.forEach((t,i)=>{
+        const c = document.createElement('div');c.className='card';
+        c.innerHTML = `<div class="small-art">${t.art}</div><p>${t.title}<br><small style="color:var(--muted)">${t.artist}</small></p>`;
+        c.addEventListener('click', ()=>{loadTrack(i);playAudio();renderPlaylist(filteredTracks());});
+        libraryEl.appendChild(c);
+      });
+    }
+
+    function formatFileName(path){ return path.split('/').pop(); }
+
+    // load selected track
+    function loadTrack(index){
+      current = index;
+      const t = tracks[current];
+      audio.src = t.file;
+      nowTitle.textContent = t.title;
+      nowArtist.textContent = `${t.artist}`;
+      playerArt.textContent = t.art;
+      highlightActive();
+    }
+
+    function highlightActive(){
+      document.querySelectorAll('.track').forEach(el=>el.classList.remove('active'));
+      const el = document.querySelector(`.track[data-index=\"${current}\"]`);
+      if(el) el.classList.add('active');
+    }
+
+    // playback controls
+    function playAudio(){
+      audio.play().then(()=>{isPlaying=true;playBtn.textContent='⏸';}).catch(()=>{});
+    }
+    function pauseAudio(){audio.pause();isPlaying=false;playBtn.textContent='▶️';}
+
+    playBtn.addEventListener('click', ()=>{if(!audio.src) loadTrack(0); isPlaying?pauseAudio():playAudio();});
+    prevBtn.addEventListener('click', ()=>{current=(current-1+tracks.length)%tracks.length;loadTrack(current);playAudio();renderPlaylist(filteredTracks());});
+    nextBtn.addEventListener('click', ()=>{current=(current+1)%tracks.length;loadTrack(current);playAudio();renderPlaylist(filteredTracks());});
+
+    audio.addEventListener('timeupdate', ()=>{
+      const pct = (audio.currentTime / (audio.duration||1)) * 100;
+      progressBar.style.width = pct + '%';
+      curTimeEl.textContent = formatTime(audio.currentTime);
+      durTimeEl.textContent = audio.duration ? formatTime(audio.duration) : '0:00';
+    });
+
+    audio.addEventListener('ended', ()=>{nextBtn.click();});
+
+    progressEl.addEventListener('click', (e)=>{
+      const rect = progressEl.getBoundingClientRect();
+      const pct = (e.clientX - rect.left) / rect.width;
+      audio.currentTime = pct * (audio.duration||0);
+    });
+
+    volume.addEventListener('input', ()=>{audio.volume = volume.value});
+
+    function formatTime(sec){
+      sec = Math.floor(sec||0);
+      const m = Math.floor(sec/60); const s = sec%60; return m+':'+String(s).padStart(2,'0');
+    }
+
+    // search functionality
+    function filteredTracks(){
+      const q = search.value.trim().toLowerCase();
+      if(!q) return tracks;
+      return tracks.filter(t=> t.title.toLowerCase().includes(q) || t.artist.toLowerCase().includes(q));
+    }
+
+    search.addEventListener('input', ()=>{ renderPlaylist(filteredTracks()); });
+
+    // shuffle
+    shuffleBtn.addEventListener('click', ()=>{
+      for(let i=tracks.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[tracks[i],tracks[j]]=[tracks[j],tracks[i]]}
+      renderPlaylist(filteredTracks());
+      alert('Shuffled playlist');
+    });
+
+    // helper to auto-select first track on load
+    window.addEventListener('load', ()=>{renderPlaylist(tracks);renderLibrary();if(tracks.length) loadTrack(0);audio.volume=volume.value});
+
+    // keyboard shortcuts: space to play/pause, left/right to prev/next
+    window.addEventListener('keydown',(e)=>{
+      if(e.code==='Space'){e.preventDefault(); playBtn.click();}
+      if(e.code==='ArrowLeft') prevBtn.click();
+      if(e.code==='ArrowRight') nextBtn.click();
+    });
+  </script>
+</body>
+</html>
